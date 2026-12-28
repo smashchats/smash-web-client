@@ -1,114 +1,16 @@
-name: CI/CD Pipeline
+name: Publish the closing page
 
 on:
     push:
-        branches: ['main'] # Trigger on push to the main branch
-    pull_request:
-        branches: ['main'] # Trigger on pull requests to the main branch
+        branches: ['main']
 
 jobs:
-    install:
-        runs-on: ubuntu-24.04
-        outputs:
-            cache-key: ${{ steps.set-cache-key.outputs.cache-key }}
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  fetch-depth: 0
-                  persist-credentials: false
-
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                  node-version: '22.x'
-
-            - name: Clone smash-node-lib dependency
-              run: git clone --depth 1 https://github.com/smashchats/smash-node-lib.git
-
-            - name: Set Cache Key Output
-              id: set-cache-key
-              run: |
-                  echo "cache-key=${{ runner.os }}-node-${{ hashFiles('**/package-lock.json', 'smash-node-lib/package-lock.json', 'smash-node-lib/src/**/*.ts', 'smash-node-lib/tsconfig.json') }}" >> $GITHUB_OUTPUT
-
-            - name: Check Cache
-              id: cache-check
-              uses: actions/cache/restore@v4
-              with:
-                  path: |
-                      node_modules
-                      ~/.npm
-                      smash-node-lib/node_modules
-                      smash-node-lib/dist
-                  key: ${{ steps.set-cache-key.outputs.cache-key }}
-
-            - name: Install Dependencies
-              if: steps.cache-check.outputs.cache-hit != 'true'
-              run: npm ci
-
-            - name: Install Lib Dependencies
-              if: steps.cache-check.outputs.cache-hit != 'true'
-              run: cd smash-node-lib && npm ci && cd ..
-
-            - name: Build Lib
-              if: steps.cache-check.outputs.cache-hit != 'true'
-              run: cd smash-node-lib && npm run build && cd ..
-
-            - name: Cache Dependencies
-              if: steps.cache-check.outputs.cache-hit != 'true'
-              uses: actions/cache/save@v4
-              with:
-                  path: |
-                      node_modules
-                      ~/.npm
-                      smash-node-lib/node_modules
-                      smash-node-lib/dist
-                  key: ${{ steps.set-cache-key.outputs.cache-key }}
-
-    build:
-        needs: [install]
-        runs-on: ubuntu-24.04
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  fetch-depth: 0
-                  persist-credentials: false
-
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                  node-version: '22.x'
-
-            - name: Clone smash-node-lib dependency
-              run: git clone --depth 1 https://github.com/smashchats/smash-node-lib.git
-
-            - name: Restore Cache
-              uses: actions/cache/restore@v4
-              with:
-                  path: |
-                      node_modules
-                      ~/.npm
-                      smash-node-lib/node_modules
-                      smash-node-lib/dist
-                  key: ${{ needs.install.outputs.cache-key }}
-
-            - name: Build
-              run: npm run build
-
-            - name: Upload dist artifact
-              uses: actions/upload-artifact@v4
-              with:
-                  name: dist
-                  path: dist/
-                  retention-days: 1
-
     deploy:
-        needs: build
         runs-on: ubuntu-24.04
-        if: github.ref == 'refs/heads/main'
         concurrency: ci-${{ github.ref }}
 
         permissions:
-            contents: write
+            contents: read
             pages: write
             id-token: write
 
@@ -117,25 +19,13 @@ jobs:
             url: ${{ steps.deployment.outputs.page_url }}
 
         steps:
-            - name: Checkout
-              uses: actions/checkout@v4
+            - uses: actions/checkout@v4
 
-            - name: Setup Pages
-              uses: actions/configure-pages@v5
+            - uses: actions/configure-pages@v5
 
-            - name: Download dist artifact
-              uses: actions/download-artifact@v4
+            - uses: actions/upload-pages-artifact@v3
               with:
-                  name: dist
-                  path: dist
-
-            - name: Create CNAME file
-              run: echo "web.smashchats.com" > dist/CNAME
-
-            - name: Upload artifact
-              uses: actions/upload-pages-artifact@v3
-              with:
-                  path: './dist'
+                  path: './closed'
 
             - name: Deploy to GitHub Pages
               id: deployment

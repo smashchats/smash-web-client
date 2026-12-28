@@ -1,5 +1,7 @@
 # Smash Web Client
 
+**This app is closed and no longer maintained.** `web.smashchats.com` shows the page in [`closed/`](closed/). The code below stays for reference.
+
 A modern, mobile-first web application implementing the Smash Protocol - a decentralized, 1:N messaging and social discovery protocol. Built with React, TypeScript, and cutting-edge web technologies, this PWA serves as both a reference implementation and a fully functional chat application.
 
 ## Overview
